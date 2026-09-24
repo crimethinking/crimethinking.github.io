@@ -2,7 +2,7 @@ site_name: Duy
 site_url: https://duy.io
 
 theme:
-  name: material
+  variant: modern
   font:
     text: Inter
     code: JetBrains Mono
