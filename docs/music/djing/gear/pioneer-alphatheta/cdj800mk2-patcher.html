@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CDJ-800MK2 Patcher</title>
+<style>
+:root {
+  --bg: #0b0c0f; --panel: #16171a; --fg: rgba(226, 228, 233, 0.82); --muted: rgba(226, 228, 233, 0.56);
+  --line: rgba(226, 228, 233, 0.12); --accent: #526cfe;
+  --body: system-ui, sans-serif;
+  --mono: ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px }
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 24px }
+p { margin: 0 }
+h2, .pick legend, .drop strong, .opt strong { color: #fff }
+.opt:has(input:checked) { background: rgba(82, 108, 254, 0.1) }
+.opt:has(input:checked) strong { color: var(--accent) }
+.lead { color: var(--muted) }
+.bad { color: #e6695b; overflow-wrap: anywhere }
+.drop { border: 2px dashed var(--line); border-radius: 8px; background: var(--panel); padding: 28px 20px; text-align: center; cursor: pointer; display: grid; gap: 6px }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent) }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.drop strong { font-size: 17px }
+.drop code { font-family: var(--mono); font-size: 13px }
+button { font: 600 16px var(--body); background: var(--line); color: var(--fg); border: 0; border-radius: 6px; padding: 12px 20px; cursor: pointer; justify-self: start }
+button:disabled { opacity: .4; cursor: not-allowed }
+button:focus-visible, .drop:focus-within, .opt:focus-within { outline: 3px solid var(--accent); outline-offset: 2px }
+.opt { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; cursor: pointer }
+.opt input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent) }
+.opt .lead { display: block }
+.pick { border: 1px solid var(--line); border-radius: 6px; margin: 0; padding: 12px 12px 12px; display: grid; gap: 10px }
+.pick legend { font-weight: 600; padding: 0 4px }
+</style>
+</head>
+<body>
+<main>
+  <div style="display:grid;gap:8px">
+    <h2>CDJ-800MK2 3x scroll speed & ±6% tempo range patches</h2>
+    <p class="lead">Long track titles/artist names/album names scroll 3x faster, still pauses to read before scrolling</p>
+    <p class="lead">Optional: replace WIDE tempo with ±6% (0.02% increment). Turning the CDJ on still defaults to ±10% (0.05% increment), switch WIDE on to get ±6%</p>
+    <p class="lead">To apply patched firmware: tutorials/guides on Google. Downgrading to stock is possible, I tried on my decks</p>
+    <p class="lead">Tested on my own hardware but not battle-tested. Comes without warranty</p>
+    <p class="lead">This page runs locally without uploading anything anywhere</p>
+  </div>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".hex,.HEX">
+    <strong>Choose the stock 2.10 firmware</strong>
+    <span class="lead">SHA256: <code>30093251a11f905347ed7d2249e1243ee2827fe0440ab54a31f3aa42de0fd5db</code></span>
+  </label>
+  <p class="bad" id="file-msg" role="alert" hidden></p>
+
+  <fieldset class="pick">
+    <legend>Options</legend>
+    <label class="opt"><input type="radio" name="tempo" value="scroll" checked><span><strong>3x scroll speed</strong><span class="lead">Version number 2.43, no changes to tempo ranges</span><span class="lead">SHA256: <code>079c7788e74cf2d9c60bb770598e4597bc4747258f633b7ac0039bbcc81047ba</code></span></span></label>
+    <label class="opt"><input type="radio" name="tempo" value="replace"><span><strong>3x scroll speed + replace WIDE with ±6%</strong><span class="lead">Version number 2.49. Turning the CDJ on still defaults to ±10% (0.05% increment), switch WIDE on to get ±6%</span><span class="lead">SHA256: <code>49c81b2ad1055f70538082295c3e4fb28a1c0f960aa742c007f4b002194eb7c0</code></span></label>
+  </fieldset>
+
+  <button id="save" disabled>Download patched firmware</button>
+</main>
+
+<script id="core">
+const IN_SHA = '30093251a11f905347ed7d2249e1243ee2827fe0440ab54a31f3aa42de0fd5db';
+const OUT_SCROLL = '079c7788e74cf2d9c60bb770598e4597bc4747258f633b7ac0039bbcc81047ba'; // version 2.43
+const OUT_REPLACE = '49c81b2ad1055f70538082295c3e4fb28a1c0f960aa742c007f4b002194eb7c0'; // version 2.49, power-on +-10, WIDE is +-6
+const FLASH = 0x10000 - 0x30000000;  // runtime RAM address -> flash offset
+const COPYINFO = 0xaffc4;            // +0x10 src, +0x14 dst start, +0x18 dst end, +0x34 sum32
+const VERSION_ADDR = 0x3000055c;
+const SCROLL = [
+  [0x30034720, [0x70, 10]], // one character every 10 ticks
+];
+const WIDE = [
+  [0x30012550, [97, 0, 0, 4, 96, 28, 48, 60, 0, 200, 74, 57, 48, 8, 152, 97, 103, 4, 48, 60, 2, 88, 51, 192, 48, 8, 152, 178, 78, 117, 78, 113, 78, 113]],
+  [0x300124d6, [97, 0, 0, 126, 78, 113, 78, 113, 78, 113]],
+  [0x30019390, [48, 60, 2, 88]],
+  [0x3001939c, [48, 60, 2, 88]],
+  [0x3001d5c8, [32, 57, 48, 8, 153, 32, 106, 2, 82, 128, 114, 254, 192, 129, 35, 192, 48, 8, 152, 228, 78, 113, 78, 113]],
+  [0x3001d5e0, [176, 188, 0, 0, 2, 88]],
+  [0x3001d5e8, [32, 60, 0, 0, 2, 88]],
+  [0x3001d5fe, [176, 188, 255, 255, 253, 168]],
+  [0x3001d606, [32, 60, 255, 255, 253, 168]],
+  [0x3001d614, [32, 57, 48, 8, 153, 32, 106, 2, 82, 128, 114, 254, 192, 129, 35, 192, 48, 8, 152, 228, 78, 113, 78, 113]],
+  [0x3001d632, [176, 188, 0, 0, 2, 88]],
+  [0x3001d63a, [32, 60, 0, 0, 2, 88]],
+  [0x3001d64e, [176, 188, 255, 255, 253, 168]],
+  [0x3001d656, [32, 60, 255, 255, 253, 168]],
+  [0x3001d906, [74, 57, 48, 8, 152, 97, 103, 56, 32, 57, 48, 8, 152, 228, 176, 188, 0, 0, 2, 88, 108, 0, 7, 184, 32, 57, 48, 8, 152, 228, 176, 188, 255, 255, 253, 168, 111, 0, 7, 168, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113, 78, 113]],
+  [0x3001e04a, [176, 188, 255, 255, 253, 168]],
+  [0x3001e064, [176, 188, 255, 255, 253, 168]],
+  [0x3001e086, [176, 188, 0, 0, 2, 88]],
+  [0x3001e0a0, [176, 188, 0, 0, 2, 88]],
+  [0x3003255c, [96, 12]],
+  [0x300325a4, [112, 5]],
+  [0x30032610, [78, 113]],
+  [0x3003be54, [78, 113]],
+  [0x3003c242, [78, 113]],
+];
+
+async function sha256(bytes) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(d, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function patch(bytes, mode) {
+  const lines = new TextDecoder('latin1').decode(bytes).split('\r\n');
+  lines.pop();
+  const mem = new Uint8Array(0x110000);
+  const rec = ln => [parseInt(ln.slice(1, 3), 16), parseInt(ln.slice(3, 7), 16), ln.slice(7, 9)];
+  let base = 0;
+  for (const ln of lines) {
+    const [n, addr, typ] = rec(ln);
+    if (typ === '02') base = parseInt(ln.slice(9, 13), 16) << 4;
+    else if (typ === '00') for (let i = 0; i < n; i++) mem[base + addr + i] = parseInt(ln.substr(9 + 2 * i, 2), 16);
+  }
+  const version = mode === 'scroll' ? 243 : 249;
+  const tempo = mode === 'replace' ? WIDE : [];
+  const list = tempo.concat(SCROLL, [[VERSION_ADDR, [0x30, 0x3c, 0, version]]]);
+  for (const [addr, b] of list) mem.set(b, addr + FLASH);
+
+  const dv = new DataView(mem.buffer);
+  const src = dv.getUint32(COPYINFO + 0x10), len = dv.getUint32(COPYINFO + 0x18) - dv.getUint32(COPYINFO + 0x14);
+  let sum = 0;
+  for (let o = src; o < src + len; o += 4) sum = (sum + dv.getUint32(o)) >>> 0;
+  dv.setUint32(COPYINFO + 0x34, sum);  // boot refuses to start if this doesn't match
+
+  base = 0;
+  const out = lines.map(ln => {
+    const [n, addr, typ] = rec(ln);
+    if (typ === '02') base = parseInt(ln.slice(9, 13), 16) << 4;
+    if (typ !== '00') return ln;
+    const r = [n, addr >> 8, addr & 0xff, 0, ...mem.subarray(base + addr, base + addr + n)];
+    r.push(-r.reduce((a, b) => a + b, 0) & 0xff);
+    return ':' + r.map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  });
+  return new TextEncoder().encode(out.join('\r\n') + '\r\n');
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let result = null;
+let source = null;
+let job = 0;
+
+function mode() { return document.querySelector('input[name="tempo"]:checked').value; }
+
+async function run() {
+  const mine = ++job;
+  result = null;
+  $('save').disabled = true;
+  $('file-msg').hidden = true;
+  const inSha = await sha256(source);
+  if (mine !== job) return;
+  if (inSha !== IN_SHA) {
+    $('file-msg').textContent = 'Selected file does not match the original 2.10 firmware';
+    $('file-msg').hidden = false;
+    return;
+  }
+  const output = patch(source, mode());
+  const outSha = await sha256(output);
+  if (mine !== job) return;
+  if (outSha !== (mode() === 'replace' ? OUT_REPLACE : OUT_SCROLL)) return;
+  result = output;
+  $('save').disabled = false;
+}
+
+async function handle(file) {
+  source = new Uint8Array(await file.arrayBuffer());
+  await run();
+}
+
+document.querySelector('.pick').addEventListener('change', () => { if (source) run(); });
+
+$('file').addEventListener('change', e => e.target.files[0] && handle(e.target.files[0]));
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && handle(e.dataTransfer.files[0]); });
+$('save').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([result], { type: 'application/octet-stream' }));
+  a.download = '800MK2.HEX';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+</script>
+</body>
+</html>
