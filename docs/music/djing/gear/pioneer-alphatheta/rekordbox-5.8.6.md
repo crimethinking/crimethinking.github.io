@@ -5,7 +5,7 @@ DJ software is where enshittification happens faster than one can blink
 rekordbox 6 is much more bloated than 5 and 99% of the time I play on RB5-compatible gear. AlphaTheta went to great length to scrub 5.8.6 installer from their website, but here you go:
 
 Windows: [https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_x64_5_8_6_0004.exe](https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_x64_5_8_6_0004.exe)
-Mac: [https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_x64_5_8_6_0004.exe](https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_5_8_6_0004.pkg)
+Mac: [https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_5_8_6_0004.pkg](https://rekordbox.com/hidden2/rb5_release/apl/Install_rekordbox_5_8_6_0004.pkg)
 
 Archive the installers ASAP because who knows when AlphaTheta will scrub them again
 
