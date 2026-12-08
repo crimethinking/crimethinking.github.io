@@ -1,4 +1,4 @@
-# Install rekordbox 5.8.6
+# rekordbox 5.8.6
 
 DJ software is where enshittification happens faster than one can blink
 
