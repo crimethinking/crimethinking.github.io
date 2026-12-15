@@ -16,8 +16,8 @@ fully disable dGPU or set hybrid GPU mode. After disabling AMD dGPU, it doesn't 
 KAIT2EN swaps `hid_apple` for `t2hid` with mostly the same config parameters
 
 <https://kait2en.org/documentation.html#configuring-modifier-key-positions> details how to remap modifiers,
-I swap `Ctrl` for `Cmd` and `Fn` with left `Ctrl`
+I swap `Opt` for `Cmd` and `Fn` with left `Ctrl`
 
 ``` bash
-# grubby --update-kernel=ALL --args="t2hid.swap_ctrl_cmd=1 t2hid.swap_fn_leftctrl=1"
+# grubby --update-kernel=ALL --args="t2hid.swap_opt_cmd=1 t2hid.swap_fn_leftctrl=1"
 ```
