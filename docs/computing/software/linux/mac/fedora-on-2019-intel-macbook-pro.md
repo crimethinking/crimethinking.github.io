@@ -16,8 +16,26 @@ fully disable dGPU or set hybrid GPU mode. After disabling AMD dGPU, it doesn't 
 KAIT2EN swaps `hid_apple` for `t2hid` with mostly the same config parameters
 
 <https://kait2en.org/documentation.html#configuring-modifier-key-positions> details how to remap modifiers,
-I swap `Opt` for `Cmd` and `Fn` with left `Ctrl`
+I swap `Opt` for `Cmd`, `Fn` with left `Ctrl`, and Touch Bar default to F-keys instead of media keys
 
 ``` bash
 # grubby --update-kernel=ALL --args="t2hid.swap_opt_cmd=1 t2hid.swap_fn_leftctrl=1"
 ```
+
+### Touch Bar
+KAIT2EN implementation is clunky, don't like the 2/3-finger swipes although I'd love to have `Home`/`End` keys there.
+To remove:
+``` bash
+# /usr/local/src/KaiT2en-Fedora/apps/t2-touchbar/uninstall.sh
+$ rm -rf ~/.config/kait2en-touchbar/; rm -rf ~/.local/state/kait2en-touchbar/
+```
+
+### Trackpad force click
+Useless to me, disable in T2 Force Click app
+
+### Touch ID
+Use the same username on both macOS & Linux and `kait2en-t2-touchid` handles it automatically reasonably well.
+Advanced configuration is documented inside `/etc/kait2en/t2-touchid.conf` and
+[here](https://kait2en.org/documentation.html#touch-id)
+
+
