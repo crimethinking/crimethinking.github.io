@@ -38,4 +38,6 @@ Use the same username on both macOS & Linux and `kait2en-t2-touchid` handles it 
 Advanced configuration is documented inside `/etc/kait2en/t2-touchid.conf` and
 [here](https://kait2en.org/documentation.html#touch-id)
 
-
+### Hardware-accelerated video decoding
+<https://kait2en.org/documentation.html#hardware-video-decoding> details it, or use the [excellent ArchWiki
+entry](https://wiki.archlinux.org/title/Hardware_video_acceleration)
